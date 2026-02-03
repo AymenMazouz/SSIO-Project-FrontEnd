@@ -1,31 +1,85 @@
+import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { DashboardLayout } from "@/layouts/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Edit, Trash2, Shield, Users, CheckCircle, FileText } from "lucide-react";
-import { mockRoles } from "@/data/mockData";
-
-const permissionLabels: Record<string, string> = {
-  users_read: "Voir les utilisateurs",
-  users_write: "Gérer les utilisateurs",
-  roles_read: "Voir les rôles",
-  roles_write: "Gérer les rôles",
-  iot_read: "Voir les objets IoT",
-  iot_write: "Gérer les objets IoT",
-  data_read: "Voir les données",
-  data_export: "Exporter les données",
-  alerts_read: "Voir les alertes",
-  alerts_write: "Gérer les alertes",
-  settings_read: "Voir les paramètres",
-  settings_write: "Modifier les paramètres",
-};
+import { ArrowLeft, Edit, Trash2, Shield, Loader2, Key } from "lucide-react";
+import { toast } from "@/hooks/use-toast";
+import { roleService } from "@/api/services/roleService";
+import { DeleteConfirmDialog } from "@/components/dashboard/DeleteConfirmDialog";
+import type { Role, Permission } from "@/api/types";
 
 export default function RoleDetail() {
   const navigate = useNavigate();
   const { id } = useParams();
   
-  const role = mockRoles.find(r => r.id === id);
+  const [role, setRole] = useState<Role | null>(null);
+  const [rolePermissions, setRolePermissions] = useState<Permission[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      if (!id) return;
+      
+      try {
+        setIsLoading(true);
+        const roleData = await roleService.getById(id);
+        setRole(roleData);
+        
+        // Fetch role's permissions
+        try {
+          const permsData = await roleService.getPermissions(id);
+          setRolePermissions(permsData || []);
+        } catch {
+          setRolePermissions([]);
+        }
+      } catch (error: any) {
+        toast({ 
+          title: "Erreur", 
+          description: error.response?.data?.message || "Impossible de charger le rôle", 
+          variant: "destructive" 
+        });
+        navigate("/dashboard/roles");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    
+    fetchData();
+  }, [id, navigate]);
+
+  const handleDelete = async () => {
+    if (!role) return;
+    
+    try {
+      setIsDeleting(true);
+      await roleService.delete(role.id);
+      toast({ title: "Succès", description: "Rôle supprimé avec succès" });
+      navigate("/dashboard/roles");
+    } catch (error: any) {
+      toast({ 
+        title: "Erreur", 
+        description: error.response?.data?.message || "Impossible de supprimer le rôle", 
+        variant: "destructive" 
+      });
+    } finally {
+      setIsDeleting(false);
+      setDeleteOpen(false);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <DashboardLayout title="Chargement...">
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   if (!role) {
     return (
@@ -63,7 +117,11 @@ export default function RoleDetail() {
                 <Edit className="mr-2 h-4 w-4" />
                 Modifier
               </Button>
-              <Button variant="destructive">
+              <Button 
+                variant="destructive"
+                onClick={() => setDeleteOpen(true)}
+                disabled={isDeleting}
+              >
                 <Trash2 className="mr-2 h-4 w-4" />
                 Supprimer
               </Button>
@@ -76,44 +134,63 @@ export default function RoleDetail() {
                 <Shield className="h-10 w-10 text-primary" />
               </div>
               <div>
-                <h2 className="text-2xl font-bold">{role.name}</h2>
+                <h2 className="text-2xl font-bold">{role.name || role.role_id}</h2>
                 <p className="text-muted-foreground">{role.id}</p>
+                {role.is_internal && (
+                  <Badge variant="secondary" className="mt-2">Rôle interne</Badge>
+                )}
               </div>
             </div>
 
-            {/* Description */}
-            <div className="flex items-start gap-4 p-4 bg-muted rounded-lg">
-              <FileText className="h-5 w-5 text-muted-foreground mt-0.5" />
-              <div>
-                <p className="text-sm text-muted-foreground">Description</p>
-                <p className="font-medium">{role.description}</p>
-              </div>
-            </div>
-
-            {/* Users count */}
-            <div className="flex items-start gap-4 p-4 bg-muted rounded-lg">
-              <Users className="h-5 w-5 text-muted-foreground mt-0.5" />
-              <div>
-                <p className="text-sm text-muted-foreground">Utilisateurs avec ce rôle</p>
-                <p className="font-medium">{role.userCount} utilisateur(s)</p>
-              </div>
-            </div>
-
-            {/* Permissions */}
+            {/* Permissions Section - Read Only */}
             <div>
-              <h3 className="text-lg font-semibold mb-4">Permissions ({role.permissions?.length || 0})</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {role.permissions?.map((permId) => (
-                  <div key={permId} className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
-                    <CheckCircle className="h-4 w-4 text-primary" />
-                    <span>{permissionLabels[permId] || permId}</span>
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold flex items-center gap-2">
+                  <Key className="h-5 w-5" />
+                  Permissions ({rolePermissions.length})
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Modifier via le formulaire d'édition
+                </p>
+              </div>
+
+              {/* Permissions List - Read Only */}
+              <div className="p-4 bg-muted/50 rounded-lg border border-dashed">
+                {rolePermissions.length === 0 ? (
+                  <p className="text-muted-foreground text-center text-sm italic">
+                    Aucune permission assignée à ce rôle
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {rolePermissions.map((perm) => (
+                      <div 
+                        key={perm.id} 
+                        className="flex items-center gap-3 p-3 bg-muted rounded-lg"
+                      >
+                        <Badge variant="outline" className="bg-muted text-muted-foreground">
+                          {perm.action}
+                        </Badge>
+                        <div>
+                          <p className="font-medium text-muted-foreground">{perm.name}</p>
+                          <p className="text-sm text-muted-foreground/70">{perm.resource}</p>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
+                )}
               </div>
             </div>
           </CardContent>
         </Card>
       </div>
+
+      <DeleteConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title="Supprimer le rôle"
+        description={`Êtes-vous sûr de vouloir supprimer le rôle "${role.name || role.id}" ? Cette action est irréversible.`}
+        onConfirm={handleDelete}
+      />
     </DashboardLayout>
   );
 }

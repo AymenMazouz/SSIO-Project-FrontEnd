@@ -1,27 +1,40 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuthStore } from "@/stores/authStore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Shield, Eye, EyeOff } from "lucide-react";
+import { Shield, Eye, EyeOff, Loader2 } from "lucide-react";
+import { AxiosError } from "axios";
 
 export default function Login() {
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
-  const { login } = useAuth();
+  const [isLoading, setIsLoading] = useState(false);
+  const { login } = useAuthStore();
   const navigate = useNavigate();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    
-    if (login(username, password)) {
+    setIsLoading(true);
+
+    try {
+      await login(email, password);
       navigate("/dashboard");
-    } else {
-      setError("Identifiant ou mot de passe incorrect");
+    } catch (err) {
+      const axiosError = err as AxiosError<{ message?: string }>;
+      if (axiosError.response?.status === 401) {
+        setError("Email ou mot de passe incorrect");
+      } else if (axiosError.response?.data?.message) {
+        setError(axiosError.response.data.message);
+      } else {
+        setError("Une erreur est survenue. Veuillez réessayer.");
+      }
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -58,14 +71,15 @@ export default function Login() {
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="username">Identifiant</Label>
+              <Label htmlFor="email">Email</Label>
               <Input
-                id="username"
-                type="text"
-                placeholder="Entrez votre identifiant"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                id="email"
+                type="email"
+                placeholder="Entrez votre email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 className="h-12"
+                disabled={isLoading}
                 required
               />
             </div>
@@ -80,6 +94,7 @@ export default function Login() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="h-12 pr-12"
+                  disabled={isLoading}
                   required
                 />
                 <button
@@ -98,13 +113,20 @@ export default function Login() {
               </div>
             )}
 
-            <Button type="submit" className="w-full h-12 text-lg">
-              Se connecter
+            <Button type="submit" className="w-full h-12 text-lg" disabled={isLoading}>
+              {isLoading ? (
+                <>
+                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                  Connexion...
+                </>
+              ) : (
+                "Se connecter"
+              )}
             </Button>
           </form>
 
           <p className="text-center text-sm text-muted-foreground">
-            Identifiants de test: <span className="font-mono bg-muted px-2 py-1 rounded">test</span> / <span className="font-mono bg-muted px-2 py-1 rounded">123</span>
+            Identifiants de test: <span className="font-mono bg-muted px-2 py-1 rounded">alice-the-admin@test.com</span> / <span className="font-mono bg-muted px-2 py-1 rounded">test</span>
           </p>
         </div>
       </div>

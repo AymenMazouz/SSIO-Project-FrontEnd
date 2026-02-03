@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuthStore } from "@/stores/authStore";
 import {
   Sidebar,
   SidebarContent,
@@ -18,8 +18,9 @@ import {
   LayoutDashboard,
   Users,
   Shield,
+  Key,
   Cpu,
-  History,
+  Database,
   AlertTriangle,
   Bell,
   Settings,
@@ -32,21 +33,22 @@ const menuItems = [
   { title: "Overview", icon: LayoutDashboard, path: "/dashboard" },
   { title: "Gestion des utilisateurs", icon: Users, path: "/dashboard/users" },
   { title: "Gestion des rôles", icon: Shield, path: "/dashboard/roles" },
-  { title: "Gestion des objets IoT", icon: Cpu, path: "/dashboard/iot" },
-  { title: "Historique des données", icon: History, path: "/dashboard/history" },
+  { title: "Gestion des permissions", icon: Key, path: "/dashboard/permissions" },
+  { title: "Configuration IoT", icon: Cpu, path: "/dashboard/iot" },
+  { title: "Données des entités", icon: Database, path: "/dashboard/entities" },
   { title: "Détection d'intrusion", icon: AlertTriangle, path: "/dashboard/intrusion" },
-  { title: "Alerts", icon: Bell, path: "/dashboard/alerts" },
+  { title: "Alertes", icon: Bell, path: "/dashboard/alerts" },
   { title: "Personnalisation", icon: Palette, path: "/dashboard/customization" },
 ];
 
 export function DashboardSidebar() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout } = useAuthStore();
 
-  const handleLogout = () => {
-    logout();
-    navigate("/");
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login");
   };
 
   return (
