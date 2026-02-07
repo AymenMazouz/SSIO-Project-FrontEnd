@@ -99,8 +99,9 @@ export const sensorAccountService = {
    * List all sensor accounts
    */
   list: async (): Promise<SensorAccount[]> => {
-    const response = await api.get<SensorsListResponse>('/iot/sensors');
-    return response.data.iots;
+    const response = await api.get<{ iot_agents?: SensorAccount[]; iots?: SensorAccount[] }>('/iot/sensors');
+    // Handle both possible response formats
+    return response.data.iot_agents || response.data.iots || [];
   },
 
   /**

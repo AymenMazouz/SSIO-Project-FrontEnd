@@ -104,6 +104,8 @@ export default function PermissionsManagement() {
         onView={handleView}
         onEdit={handleEdit}
         onDelete={handleDelete}
+        exportFilename="permissions"
+        exportTitle="Liste des permissions"
       />
 
       <DeleteConfirmDialog

@@ -108,6 +108,8 @@ export default function UsersManagement() {
         onView={handleView}
         onEdit={handleEdit}
         onDelete={handleDelete}
+        exportFilename="utilisateurs"
+        exportTitle="Liste des utilisateurs"
       />
 
       <DeleteConfirmDialog

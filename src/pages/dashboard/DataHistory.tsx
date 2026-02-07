@@ -28,6 +28,8 @@ export default function DataHistory() {
         columns={columns}
         data={mockHistory}
         filterFields={filterFields}
+        exportFilename="historique-donnees-iot"
+        exportTitle="Historique des données IoT"
       />
     </DashboardLayout>
   );

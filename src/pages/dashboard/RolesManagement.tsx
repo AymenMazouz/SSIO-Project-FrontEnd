@@ -109,6 +109,8 @@ export default function RolesManagement() {
         onView={handleView}
         onEdit={handleEdit}
         onDelete={handleDelete}
+        exportFilename="roles"
+        exportTitle="Liste des rôles"
       />
 
       <DeleteConfirmDialog

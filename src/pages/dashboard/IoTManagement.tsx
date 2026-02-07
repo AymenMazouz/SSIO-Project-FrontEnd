@@ -30,6 +30,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { 
   Plus, 
@@ -41,7 +47,10 @@ import {
   Copy,
   AlertTriangle,
   RefreshCw,
-  Eye
+  Eye,
+  Download,
+  FileSpreadsheet,
+  FileText
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
@@ -57,6 +66,7 @@ import type {
   CreateSensorResponse,
   ResetSensorPasswordResponse 
 } from "@/api/types";
+import { exportToExcel, exportToPDF, exportDeviceDetailsToPDF } from "@/utils/exportUtils";
 
 export default function IoTManagement() {
   const navigate = useNavigate();
@@ -238,6 +248,67 @@ export default function IoTManagement() {
     toast({ title: "Copié", description: `${label} copié dans le presse-papiers` });
   };
 
+  // ==================== Export Functions ====================
+  
+  const handleExportServiceGroups = (format: 'excel' | 'pdf') => {
+    const columns = [
+      { key: 'apikey', label: 'API Key' },
+      { key: 'entity_type', label: 'Type d\'entité' },
+      { key: 'resource', label: 'Resource' },
+    ];
+    const data = serviceGroups.map(g => ({
+      apikey: g.apikey,
+      entity_type: g.entity_type,
+      resource: g.resource,
+    }));
+    
+    if (format === 'excel') {
+      exportToExcel(data, columns, 'groupes-de-services');
+    } else {
+      exportToPDF(data, columns, 'groupes-de-services', 'Groupes de services IoT');
+    }
+  };
+
+  const handleExportDevices = (format: 'excel' | 'pdf') => {
+    const columns = [
+      { key: 'device_id', label: 'Device ID' },
+      { key: 'entity_name', label: 'Entity Name' },
+      { key: 'entity_type', label: 'Type' },
+      { key: 'transport', label: 'Transport' },
+    ];
+    const data = devices.map(d => ({
+      device_id: d.device_id,
+      entity_name: d.entity_name,
+      entity_type: d.entity_type,
+      transport: d.transport,
+    }));
+    
+    if (format === 'excel') {
+      exportToExcel(data, columns, 'appareils-iot');
+    } else {
+      exportToPDF(data, columns, 'appareils-iot', 'Appareils IoT');
+    }
+  };
+
+  const handleExportDeviceDetails = (device: Device) => {
+    exportDeviceDetailsToPDF(device, `appareil-${device.device_id}`);
+  };
+
+  const handleExportSensors = (format: 'excel' | 'pdf') => {
+    const columns = [
+      { key: 'id', label: 'Sensor ID' },
+    ];
+    const data = sensors.map(s => ({
+      id: s.id,
+    }));
+    
+    if (format === 'excel') {
+      exportToExcel(data, columns, 'comptes-capteurs');
+    } else {
+      exportToPDF(data, columns, 'comptes-capteurs', 'Comptes capteurs (Keyrock)');
+    }
+  };
+
   return (
     <DashboardLayout title="Configuration IoT">
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
@@ -266,10 +337,30 @@ export default function IoTManagement() {
                   Définissez les types d'appareils et comment leurs données doivent être interprétées
                 </CardDescription>
               </div>
-              <Button onClick={() => navigate("/dashboard/iot/groups/new")}>
-                <Plus className="mr-2 h-4 w-4" />
-                Nouveau groupe
-              </Button>
+              <div className="flex gap-2">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline">
+                      <Download className="mr-2 h-4 w-4" />
+                      Exporter
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => handleExportServiceGroups('excel')}>
+                      <FileSpreadsheet className="mr-2 h-4 w-4" />
+                      Exporter en Excel
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleExportServiceGroups('pdf')}>
+                      <FileText className="mr-2 h-4 w-4" />
+                      Exporter en PDF
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <Button onClick={() => navigate("/dashboard/iot/groups/new")}>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Nouveau groupe
+                </Button>
+              </div>
             </CardHeader>
             <CardContent>
               {loadingGroups ? (
@@ -337,10 +428,30 @@ export default function IoTManagement() {
                   Capteurs physiques provisionnés qui envoient des données
                 </CardDescription>
               </div>
-              <Button onClick={() => navigate("/dashboard/iot/devices/new")}>
-                <Plus className="mr-2 h-4 w-4" />
-                Provisionner un appareil
-              </Button>
+              <div className="flex gap-2">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline">
+                      <Download className="mr-2 h-4 w-4" />
+                      Exporter
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => handleExportDevices('excel')}>
+                      <FileSpreadsheet className="mr-2 h-4 w-4" />
+                      Exporter en Excel
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleExportDevices('pdf')}>
+                      <FileText className="mr-2 h-4 w-4" />
+                      Exporter en PDF
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <Button onClick={() => navigate("/dashboard/iot/devices/new")}>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Provisionner un appareil
+                </Button>
+              </div>
             </CardHeader>
             <CardContent>
               {loadingDevices ? (
@@ -387,6 +498,14 @@ export default function IoTManagement() {
                           <Button
                             variant="ghost"
                             size="icon"
+                            onClick={() => handleExportDeviceDetails(device)}
+                            title="Exporter les détails"
+                          >
+                            <Download className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
                             onClick={() => navigate(`/dashboard/iot/devices/${device.device_id}`)}
                           >
                             <Eye className="h-4 w-4" />
@@ -419,14 +538,34 @@ export default function IoTManagement() {
                   Identifiants d'authentification pour les appareils IoT physiques
                 </CardDescription>
               </div>
-              <Button onClick={handleCreateSensor} disabled={creatingCredentials}>
-                {creatingCredentials ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <Plus className="mr-2 h-4 w-4" />
-                )}
-                Créer un compte
-              </Button>
+              <div className="flex gap-2">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline">
+                      <Download className="mr-2 h-4 w-4" />
+                      Exporter
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => handleExportSensors('excel')}>
+                      <FileSpreadsheet className="mr-2 h-4 w-4" />
+                      Exporter en Excel
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleExportSensors('pdf')}>
+                      <FileText className="mr-2 h-4 w-4" />
+                      Exporter en PDF
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <Button onClick={handleCreateSensor} disabled={creatingCredentials}>
+                  {creatingCredentials ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Plus className="mr-2 h-4 w-4" />
+                  )}
+                  Créer un compte
+                </Button>
+              </div>
             </CardHeader>
             <CardContent>
               {loadingSensors ? (
