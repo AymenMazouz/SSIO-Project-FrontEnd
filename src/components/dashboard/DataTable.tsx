@@ -13,7 +13,6 @@ import { Search, Plus, ChevronLeft, ChevronRight, Eye, Pencil, Trash2, ArrowUpDo
 import { StatusBadge } from "./StatusBadge";
 import { FilterPanel, FilterField } from "./FilterPanel";
 import { ExportButtons } from "./ExportButtons";
-import { ExportColumn } from "@/utils/exportUtils";
 
 interface Column {
   key: string;
