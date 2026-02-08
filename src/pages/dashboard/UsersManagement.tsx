@@ -21,7 +21,7 @@ const filterFields: FilterField[] = [
   { key: "id", label: "Identifiant", type: "text" },
   { key: "username", label: "Nom d'utilisateur", type: "text" },
   { key: "email", label: "Email", type: "text" },
-  { key: "enabled", label: "Status", type: "select", options: ["true", "false"] },
+  { key: "enabled", label: "Status", type: "select", options: ["Actif", "Inactif"] },
 ];
 
 export default function UsersManagement() {
