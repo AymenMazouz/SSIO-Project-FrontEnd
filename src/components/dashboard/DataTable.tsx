@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Search, Plus, ChevronLeft, ChevronRight, Eye, Pencil, Trash2, ArrowUpDown } from "lucide-react";
 import { StatusBadge } from "./StatusBadge";
 import { FilterPanel, FilterField } from "./FilterPanel";
+import { ExportButtons } from "./ExportButtons";
 
 interface Column {
   key: string;
@@ -29,6 +30,8 @@ interface DataTableProps {
   onView?: (item: any) => void;
   onEdit?: (item: any) => void;
   onDelete?: (item: any) => void;
+  exportFilename?: string;
+  exportTitle?: string;
 }
 
 export function DataTable({
@@ -40,6 +43,8 @@ export function DataTable({
   onView,
   onEdit,
   onDelete,
+  exportFilename,
+  exportTitle,
 }: DataTableProps) {
   const [search, setSearch] = useState("");
   const [filterValues, setFilterValues] = useState<Record<string, string>>({});
@@ -104,12 +109,22 @@ export function DataTable({
             className="pl-10"
           />
         </div>
-        {onAdd && (
-          <Button onClick={onAdd} className="shrink-0">
-            <Plus className="h-4 w-4 mr-2" />
-            {addLabel}
-          </Button>
-        )}
+        <div className="flex gap-2 shrink-0">
+          {exportFilename && exportTitle && (
+            <ExportButtons
+              data={filteredData}
+              columns={columns.filter(col => col.type !== "actions").map(col => ({ key: col.key, label: col.label }))}
+              filename={exportFilename}
+              title={exportTitle}
+            />
+          )}
+          {onAdd && (
+            <Button onClick={onAdd}>
+              <Plus className="h-4 w-4 mr-2" />
+              {addLabel}
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Filter panel */}

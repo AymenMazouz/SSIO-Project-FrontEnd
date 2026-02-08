@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -11,35 +12,26 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-  FormDescription,
 } from "@/components/ui/form";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { ArrowLeft, Save } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { ArrowLeft, Save, Loader2, Key, Plus, X } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
-import { mockRoles } from "@/data/mockData";
-
-const permissions = [
-  { id: "users_read", label: "Voir les utilisateurs" },
-  { id: "users_write", label: "Gérer les utilisateurs" },
-  { id: "roles_read", label: "Voir les rôles" },
-  { id: "roles_write", label: "Gérer les rôles" },
-  { id: "iot_read", label: "Voir les objets IoT" },
-  { id: "iot_write", label: "Gérer les objets IoT" },
-  { id: "data_read", label: "Voir les données" },
-  { id: "data_export", label: "Exporter les données" },
-  { id: "alerts_read", label: "Voir les alertes" },
-  { id: "alerts_write", label: "Gérer les alertes" },
-  { id: "settings_read", label: "Voir les paramètres" },
-  { id: "settings_write", label: "Modifier les paramètres" },
-];
+import { roleService } from "@/api/services/roleService";
+import { permissionService } from "@/api/services/permissionService";
+import type { Role, Permission } from "@/api/types";
 
 const roleSchema = z.object({
-  name: z.string().min(2, "Le nom doit contenir au moins 2 caractères"),
-  description: z.string().min(10, "La description doit contenir au moins 10 caractères"),
-  permissions: z.array(z.string()).min(1, "Sélectionnez au moins une permission"),
+  name: z.string().min(3, "Le nom doit contenir au moins 3 caractères"),
 });
 
 type RoleFormData = z.infer<typeof roleSchema>;
@@ -49,33 +41,144 @@ export default function RoleForm() {
   const { id } = useParams();
   const isEditMode = Boolean(id);
   
-  const existingRole = isEditMode ? mockRoles.find(r => r.id === id) : null;
+  const [isLoading, setIsLoading] = useState(false);
+  const [isFetching, setIsFetching] = useState(isEditMode);
+  const [existingRole, setExistingRole] = useState<Role | null>(null);
+  
+  // Permission management states (for edit mode)
+  const [rolePermissions, setRolePermissions] = useState<Permission[]>([]);
+  const [allPermissions, setAllPermissions] = useState<Permission[]>([]);
+  const [selectedPermission, setSelectedPermission] = useState<string>("");
+  const [isAssigningPermission, setIsAssigningPermission] = useState(false);
 
   const form = useForm<RoleFormData>({
     resolver: zodResolver(roleSchema),
-    defaultValues: existingRole ? {
-      name: existingRole.name,
-      description: existingRole.description,
-      permissions: existingRole.permissions || [],
-    } : {
+    defaultValues: {
       name: "",
-      description: "",
-      permissions: [],
     },
   });
 
-  const handleSubmit = (data: RoleFormData) => {
-    if (isEditMode) {
-      toast({ title: "Succès", description: "Rôle modifié avec succès" });
-    } else {
-      toast({ title: "Succès", description: "Rôle créé avec succès" });
+  useEffect(() => {
+    if (isEditMode && id) {
+      const fetchRole = async () => {
+        try {
+          setIsFetching(true);
+          const role = await roleService.getById(id);
+          setExistingRole(role);
+          form.reset({
+            name: role.name || role.role_id || "",
+          });
+          
+          // Fetch role's permissions
+          try {
+            const permsData = await roleService.getPermissions(id);
+            setRolePermissions(permsData || []);
+          } catch {
+            setRolePermissions([]);
+          }
+          
+          // Fetch all permissions for assignment
+          try {
+            const allPermsData = await permissionService.list();
+            setAllPermissions(allPermsData || []);
+          } catch {
+            setAllPermissions([]);
+          }
+        } catch (error: any) {
+          toast({ 
+            title: "Erreur", 
+            description: error.response?.data?.message || "Impossible de charger le rôle", 
+            variant: "destructive" 
+          });
+          navigate("/dashboard/roles");
+        } finally {
+          setIsFetching(false);
+        }
+      };
+      fetchRole();
     }
-    navigate("/dashboard/roles");
+  }, [id, isEditMode, navigate, form]);
+
+  const handleSubmit = async (data: RoleFormData) => {
+    try {
+      setIsLoading(true);
+      
+      if (isEditMode && id) {
+        await roleService.update(id, { name: data.name });
+        toast({ title: "Succès", description: "Rôle modifié avec succès" });
+      } else {
+        await roleService.create({ name: data.name });
+        toast({ title: "Succès", description: "Rôle créé avec succès" });
+      }
+      
+      navigate("/dashboard/roles");
+    } catch (error: any) {
+      const message = error.response?.data?.message || "Impossible de sauvegarder le rôle";
+      toast({ title: "Erreur", description: message, variant: "destructive" });
+    } finally {
+      setIsLoading(false);
+    }
   };
+
+  // Permission management functions (for edit mode)
+  const handleAssignPermission = async () => {
+    if (!id || !selectedPermission) return;
+    
+    try {
+      setIsAssigningPermission(true);
+      await roleService.assignPermission(id, selectedPermission);
+      
+      // Refresh permissions
+      const permsData = await roleService.getPermissions(id);
+      setRolePermissions(permsData || []);
+      setSelectedPermission("");
+      
+      toast({ title: "Succès", description: "Permission assignée avec succès" });
+    } catch (error: any) {
+      toast({ 
+        title: "Erreur", 
+        description: error.response?.data?.message || "Impossible d'assigner la permission", 
+        variant: "destructive" 
+      });
+    } finally {
+      setIsAssigningPermission(false);
+    }
+  };
+
+  const handleRemovePermission = async (permissionId: string) => {
+    if (!id) return;
+    
+    try {
+      await roleService.removePermission(id, permissionId);
+      setRolePermissions(rolePermissions.filter(p => p.id !== permissionId));
+      toast({ title: "Succès", description: "Permission retirée avec succès" });
+    } catch (error: any) {
+      toast({ 
+        title: "Erreur", 
+        description: error.response?.data?.message || "Impossible de retirer la permission", 
+        variant: "destructive" 
+      });
+    }
+  };
+
+  // Get permissions that are not already assigned
+  const availablePermissions = allPermissions.filter(
+    p => !rolePermissions.some(rp => rp.id === p.id)
+  );
+
+  if (isFetching) {
+    return (
+      <DashboardLayout title="Chargement...">
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      </DashboardLayout>
+    );
+  }
 
   return (
     <DashboardLayout title={isEditMode ? "Modifier le rôle" : "Ajouter un rôle"}>
-      <div className="max-w-5xl mx-auto">
+      <div className="max-w-2xl mx-auto">
         <Button
           variant="ghost"
           onClick={() => navigate("/dashboard/roles")}
@@ -99,26 +202,12 @@ export default function RoleForm() {
                   name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Nom du rôle</FormLabel>
+                      <FormLabel>Nom du rôle *</FormLabel>
                       <FormControl>
-                        <Input placeholder="Ex: Opérateur terrain" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="description"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Description</FormLabel>
-                      <FormControl>
-                        <Textarea 
-                          placeholder="Décrivez les responsabilités de ce rôle..." 
-                          rows={3}
+                        <Input 
+                          placeholder="Ex: Device Manager" 
                           {...field} 
+                          disabled={isLoading}
                         />
                       </FormControl>
                       <FormMessage />
@@ -126,64 +215,108 @@ export default function RoleForm() {
                   )}
                 />
 
-                <FormField
-                  control={form.control}
-                  name="permissions"
-                  render={() => (
-                    <FormItem>
-                      <div className="mb-4">
-                        <FormLabel>Permissions</FormLabel>
-                        <FormDescription>
-                          Sélectionnez les permissions accordées à ce rôle
-                        </FormDescription>
+                {isEditMode ? (
+                  <>
+                    <Separator />
+
+                    {/* Permissions Management Section (Edit Mode Only) */}
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-2">
+                        <Key className="h-5 w-5 text-primary" />
+                        <h3 className="text-lg font-semibold">Gestion des permissions</h3>
                       </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        {permissions.map((permission) => (
-                          <FormField
-                            key={permission.id}
-                            control={form.control}
-                            name="permissions"
-                            render={({ field }) => (
-                              <FormItem
-                                className="flex items-center space-x-3 space-y-0 p-3 bg-muted/50 rounded-lg"
+                      
+                      {/* Current permissions */}
+                      <div>
+                        <p className="text-sm text-muted-foreground mb-3">Permissions assignées</p>
+                        <div className="space-y-2">
+                          {rolePermissions.length > 0 ? (
+                            rolePermissions.map((perm) => (
+                              <div 
+                                key={perm.id} 
+                                className="flex items-center justify-between p-3 bg-muted/50 rounded-lg"
                               >
-                                <FormControl>
-                                  <Checkbox
-                                    checked={field.value?.includes(permission.id)}
-                                    onCheckedChange={(checked) => {
-                                      return checked
-                                        ? field.onChange([...field.value, permission.id])
-                                        : field.onChange(
-                                            field.value?.filter(
-                                              (value) => value !== permission.id
-                                            )
-                                          );
-                                    }}
-                                  />
-                                </FormControl>
-                                <FormLabel className="font-normal cursor-pointer">
-                                  {permission.label}
-                                </FormLabel>
-                              </FormItem>
-                            )}
-                          />
-                        ))}
+                                <div className="flex items-center gap-3">
+                                  <Badge variant="outline">{perm.action}</Badge>
+                                  <div>
+                                    <p className="font-medium">{perm.name}</p>
+                                    <p className="text-sm text-muted-foreground">{perm.resource}</p>
+                                  </div>
+                                </div>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => handleRemovePermission(perm.id)}
+                                  className="text-destructive hover:text-destructive"
+                                >
+                                  <X className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            ))
+                          ) : (
+                            <p className="text-muted-foreground text-sm italic p-4 bg-muted/30 rounded-lg text-center">
+                              Aucune permission assignée
+                            </p>
+                          )}
+                        </div>
                       </div>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+
+                      {/* Add permission */}
+                      {availablePermissions.length > 0 && (
+                        <div className="flex gap-2 items-center">
+                          <Select value={selectedPermission} onValueChange={setSelectedPermission}>
+                            <SelectTrigger className="flex-1">
+                              <SelectValue placeholder="Sélectionner une permission à ajouter" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {availablePermissions.map((perm) => (
+                                <SelectItem key={perm.id} value={perm.id}>
+                                  {perm.name} ({perm.action} {perm.resource})
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <Button 
+                            type="button"
+                            onClick={handleAssignPermission} 
+                            disabled={!selectedPermission || isAssigningPermission}
+                            size="sm"
+                          >
+                            {isAssigningPermission ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <>
+                                <Plus className="mr-1 h-4 w-4" />
+                                Ajouter
+                              </>
+                            )}
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    Note: Les permissions peuvent être assignées après la création du rôle dans le formulaire de modification.
+                  </p>
+                )}
 
                 <div className="flex justify-end gap-4 pt-4">
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => navigate("/dashboard/roles")}
+                    disabled={isLoading}
                   >
                     Annuler
                   </Button>
-                  <Button type="submit">
-                    <Save className="mr-2 h-4 w-4" />
+                  <Button type="submit" disabled={isLoading}>
+                    {isLoading ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    ) : (
+                      <Save className="mr-2 h-4 w-4" />
+                    )}
                     {isEditMode ? "Enregistrer" : "Créer"}
                   </Button>
                 </div>

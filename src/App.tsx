@@ -26,8 +26,21 @@ import UserForm from "./pages/dashboard/users/UserForm";
 import UserDetail from "./pages/dashboard/users/UserDetail";
 import RoleForm from "./pages/dashboard/roles/RoleForm";
 import RoleDetail from "./pages/dashboard/roles/RoleDetail";
-import IoTForm from "./pages/dashboard/iot/IoTForm";
-import IoTDetail from "./pages/dashboard/iot/IoTDetail";
+import PermissionsManagement from "./pages/dashboard/PermissionsManagement";
+import PermissionForm from "./pages/dashboard/permissions/PermissionForm";
+import PermissionDetail from "./pages/dashboard/permissions/PermissionDetail";
+
+// IoT pages
+import ServiceGroupForm from "./pages/dashboard/iot/ServiceGroupForm";
+import DeviceForm from "./pages/dashboard/iot/DeviceForm";
+import DeviceDetail from "./pages/dashboard/iot/DeviceDetail";
+
+// Entity pages
+import EntityDataPage from "./pages/dashboard/entities/EntityDataPage";
+import EntityDetail from "./pages/dashboard/entities/EntityDetail";
+import EntityForm from "./pages/dashboard/entities/EntityForm";
+
+// Alert pages
 import AlertForm from "./pages/dashboard/alerts/AlertForm";
 import AlertDetail from "./pages/dashboard/alerts/AlertDetail";
 
@@ -53,10 +66,17 @@ const App = () => (
               <Route path="/dashboard/roles/new" element={<RoleForm />} />
               <Route path="/dashboard/roles/edit/:id" element={<RoleForm />} />
               <Route path="/dashboard/roles/:id" element={<RoleDetail />} />
+              <Route path="/dashboard/permissions" element={<PermissionsManagement />} />
+              <Route path="/dashboard/permissions/new" element={<PermissionForm />} />
+              <Route path="/dashboard/permissions/:id/edit" element={<PermissionForm />} />
+              <Route path="/dashboard/permissions/:id" element={<PermissionDetail />} />
               <Route path="/dashboard/iot" element={<IoTManagement />} />
-              <Route path="/dashboard/iot/new" element={<IoTForm />} />
-              <Route path="/dashboard/iot/edit/:id" element={<IoTForm />} />
-              <Route path="/dashboard/iot/:id" element={<IoTDetail />} />
+              <Route path="/dashboard/iot/groups/new" element={<ServiceGroupForm />} />
+              <Route path="/dashboard/iot/devices/new" element={<DeviceForm />} />
+              <Route path="/dashboard/iot/devices/:id" element={<DeviceDetail />} />
+              <Route path="/dashboard/entities" element={<EntityDataPage />} />
+              <Route path="/dashboard/entities/new" element={<EntityForm />} />
+              <Route path="/dashboard/entities/:id" element={<EntityDetail />} />
               <Route path="/dashboard/history" element={<DataHistory />} />
               <Route path="/dashboard/intrusion" element={<IntrusionDetection />} />
               <Route path="/dashboard/alerts" element={<AlertsManagement />} />

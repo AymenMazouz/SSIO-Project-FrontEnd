@@ -8,6 +8,32 @@ export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
     port: 8080,
+    proxy: {
+      '/auth': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+      },
+      '/users': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+      },
+      '/roles': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+      },
+      '/permissions': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+      },
+      '/iot': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+      },
+      '/orion': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+      },
+    },
   },
   plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
   resolve: {
