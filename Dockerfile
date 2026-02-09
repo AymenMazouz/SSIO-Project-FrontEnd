@@ -1,0 +1,32 @@
+# Étape 1 : build de l'application
+FROM node:20-alpine AS build
+
+# Crée le dossier de travail
+WORKDIR /app
+
+# Copie package.json et package-lock.json
+COPY package*.json ./
+
+# Installe les dépendances
+RUN npm install
+
+# Copie tout le code
+COPY . .
+
+# Build de l'application React pour production
+RUN npm run build
+
+# Étape 2 : serveur Nginx pour servir le build
+FROM nginx:alpine
+
+# Copie le build React dans le dossier nginx
+COPY --from=build /app/dist /usr/share/nginx/html
+
+# Copie le fichier de configuration Nginx (optionnel, pour SPA)
+# COPY nginx.conf /etc/nginx/conf.d/default.conf
+
+# Expose le port 80
+EXPOSE 80
+
+# Démarre Nginx
+CMD ["nginx", "-g", "daemon off;"]
