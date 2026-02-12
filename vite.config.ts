@@ -7,30 +7,30 @@ import { componentTagger } from "lovable-tagger";
 export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
-    port: 3001,
+    port: 8080,
     proxy: {
       '/auth': {
-        target: 'http://gateway:3000',
+        target: 'http://localhost:3000',
         changeOrigin: true,
       },
       '/users': {
-        target: 'http://gateway:3000',
+        target: 'http://localhost:3000',
         changeOrigin: true,
       },
       '/roles': {
-        target: 'http://gateway:3000',
+        target: 'http://localhost:3000',
         changeOrigin: true,
       },
       '/permissions': {
-        target: 'http://gateway:3000',
+        target: 'http://localhost:3000',
         changeOrigin: true,
       },
       '/iot': {
-        target: 'http://gateway:3000',
+        target: 'http://localhost:3000',
         changeOrigin: true,
       },
       '/orion': {
-        target: 'http://gateway:3000',
+        target: 'http://localhost:3000',
         changeOrigin: true,
       },
     },
