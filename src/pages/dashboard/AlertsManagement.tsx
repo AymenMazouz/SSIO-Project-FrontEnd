@@ -3,7 +3,7 @@ import { DashboardLayout } from "@/layouts/DashboardLayout";
 import { DataTable } from "@/components/dashboard/DataTable";
 import { useNavigate } from "react-router-dom";
 import { DeleteConfirmDialog } from "@/components/dashboard/DeleteConfirmDialog";
-import { mockAlerts } from "@/data/mockData";
+import { useAlertStore } from "@/stores/alertStore";
 import { toast } from "@/hooks/use-toast";
 import { FilterField } from "@/components/dashboard/FilterPanel";
 
@@ -27,7 +27,8 @@ const filterFields: FilterField[] = [
 ];
 
 export default function AlertsManagement() {
-  const [alerts, setAlerts] = useState(mockAlerts);
+  const alerts = useAlertStore((s) => s.alerts);
+  const removeAlert = useAlertStore((s) => s.removeAlert);
   const navigate = useNavigate();
   const [selectedAlert, setSelectedAlert] = useState<any>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -48,7 +49,7 @@ export default function AlertsManagement() {
   // Les éditions se font désormais dans la page dédiée (/dashboard/alerts/*)
 
   const confirmDelete = () => {
-    setAlerts(alerts.filter((a) => a.id !== selectedAlert.id));
+    removeAlert(selectedAlert.id);
     toast({ title: "Succès", description: "Alerte archivée avec succès" });
     setDeleteOpen(false);
   };
@@ -62,6 +63,8 @@ export default function AlertsManagement() {
         onView={handleView}
         onEdit={handleEdit}
         onDelete={handleDelete}
+        exportFilename="alertes"
+        exportTitle="Gestion des alertes"
       />
 
       {/* Navigation vers les pages de détail / édition */}
