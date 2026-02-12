@@ -23,6 +23,7 @@ jobs:
            docker build \
            -t ${{ secrets.DOCKER_HUB_USERNAME }}/ssio-project-frontend:${{ github.sha }} \
            -t ${{ secrets.DOCKER_HUB_USERNAME }}/ssio-project-frontend:latest \
+           .
       - name: Push docker image
         run: |
            docker push ${{ secrets.DOCKER_HUB_USERNAME }}/ssio-project-frontend:${{ github.sha }}
