@@ -10,27 +10,27 @@ export default defineConfig(({ mode }) => ({
     port: 8080,
     proxy: {
       '/auth': {
-        target: 'http://localhost:3000',
+        target: 'http://gateway:3000',
         changeOrigin: true,
       },
       '/users': {
-        target: 'http://localhost:3000',
+        target: 'http://gateway:3000',
         changeOrigin: true,
       },
       '/roles': {
-        target: 'http://localhost:3000',
+        target: 'http://gateway:3000',
         changeOrigin: true,
       },
       '/permissions': {
-        target: 'http://localhost:3000',
+        target: 'http://gateway:3000',
         changeOrigin: true,
       },
       '/iot': {
-        target: 'http://localhost:3000',
+        target: 'http://gateway:3000',
         changeOrigin: true,
       },
       '/orion': {
-        target: 'http://localhost:3000',
+        target: 'http://gateway:3000',
         changeOrigin: true,
       },
     },
