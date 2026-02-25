@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const IDS_BASE_URL = import.meta.env.VITE_IDS_BASE_URL ?? 'http://localhost:8000';
+const IDS_BASE_URL = import.meta.env.VITE_IDS_BASE_URL ?? '/ids';
 
 const idsApi = axios.create({
   baseURL: IDS_BASE_URL,

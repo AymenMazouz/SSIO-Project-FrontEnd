@@ -14,6 +14,7 @@ import { useAlertStore } from "@/stores/alertStore";
 import { IDSThreatMeter } from "@/components/ids/IDSThreatMeter";
 import { IDSAttackDistribution } from "@/components/ids/IDSAttackDistribution";
 import { IDSTopAttackers } from "@/components/ids/IDSTopAttackers";
+import { useDashboardPrefs } from "@/pages/dashboard/Customization";
 import type { Entity } from "@/api/types";
 import {
   BarChart,
@@ -27,6 +28,8 @@ import {
 } from "recharts";
 
 export default function Overview() {
+  const prefs = useDashboardPrefs();
+
   // ── Real-time stats ─────────────────────────────────
   const { data: users, isLoading: usersLoading } = useQuery({
     queryKey: ["users-list"],
@@ -90,47 +93,57 @@ export default function Overview() {
     <DashboardLayout title="Overview">
       <div className="space-y-6">
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatsCard
-            title="Utilisateurs"
-            value={usersLoading ? "..." : usersCount}
-            icon={Users}
-          />
-          <StatsCard
-            title="Objets IoT"
-            value={devicesLoading ? "..." : devicesCount}
-            icon={Cpu}
-            iconClassName="bg-info/10 text-info"
-          />
-          <StatsCard
-            title="Alertes"
-            value={alertsCount}
-            icon={Bell}
-            iconClassName="bg-warning/10 text-warning"
-          />
-          <StatsCard
-            title="Intrusions détectées"
-            value={intrusionsCount}
-            icon={AlertTriangle}
-            iconClassName="bg-destructive/10 text-destructive"
-          />
-        </div>
+        {prefs.widgets.statsCards && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatsCard
+              title="Utilisateurs"
+              value={usersLoading ? "..." : usersCount}
+              icon={Users}
+            />
+            <StatsCard
+              title="Objets IoT"
+              value={devicesLoading ? "..." : devicesCount}
+              icon={Cpu}
+              iconClassName="bg-info/10 text-info"
+            />
+            <StatsCard
+              title="Alertes"
+              value={alertsCount}
+              icon={Bell}
+              iconClassName="bg-warning/10 text-warning"
+            />
+            <StatsCard
+              title="Intrusions détectées"
+              value={intrusionsCount}
+              icon={AlertTriangle}
+              iconClassName="bg-destructive/10 text-destructive"
+            />
+          </div>
+        )}
 
         {/* Charts Row: Threat Meter + Top Menaces | Attack Distribution */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="space-y-6">
-            <IDSThreatMeter
-              predictions={allPredictions}
-              attackRate={idsStats?.attack_rate ?? 0}
-              isRunning={isRunning}
-            />
-            <IDSTopAttackers predictions={allPredictions} />
+        {(prefs.widgets.threatMeter || prefs.widgets.topMenaces || prefs.widgets.attackDistribution) && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="space-y-6">
+              {prefs.widgets.threatMeter && (
+                <IDSThreatMeter
+                  predictions={allPredictions}
+                  attackRate={idsStats?.attack_rate ?? 0}
+                  isRunning={isRunning}
+                />
+              )}
+              {prefs.widgets.topMenaces && (
+                <IDSTopAttackers predictions={allPredictions} />
+              )}
+            </div>
+            {prefs.widgets.attackDistribution && (
+              <IDSAttackDistribution predictions={allPredictions} />
+            )}
           </div>
-          <IDSAttackDistribution predictions={allPredictions} />
-        </div>
+        )}
 
         {/* Entités Orion Context Broker */}
-        <OrionEntitiesChart />
+        {prefs.widgets.orionEntities && <OrionEntitiesChart />}
       </div>
     </DashboardLayout>
   );
