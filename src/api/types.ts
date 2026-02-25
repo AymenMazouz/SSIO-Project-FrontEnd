@@ -226,6 +226,25 @@ export interface UpdateEntityRequest {
   };
 }
 
+// Activity Log Types
+export interface ActivityLog {
+  id: string;
+  timestamp: string;
+  username: string;
+  message: string;
+  category: 'Authentication' | 'Users' | 'Roles' | 'Permissions' | 'IoT' | 'Orion' | 'System';
+  severity: 'info' | 'warning' | 'error';
+  statusCode: number;
+  durationMs: number;
+  method: string;
+  path: string;
+}
+
+export interface ActivityLogsResponse {
+  total: number;
+  logs: ActivityLog[];
+}
+
 // API Error Types
 export interface ApiError {
   statusCode: number;

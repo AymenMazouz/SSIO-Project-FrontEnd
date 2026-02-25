@@ -27,6 +27,7 @@ import {
   User,
   LogOut,
   Palette,
+  Activity,
 } from "lucide-react";
 
 const menuItems = [
@@ -38,6 +39,7 @@ const menuItems = [
   { title: "Données des entités", icon: Database, path: "/dashboard/entities" },
   { title: "Détection d'intrusion", icon: AlertTriangle, path: "/dashboard/intrusion" },
   { title: "Alertes", icon: Bell, path: "/dashboard/alerts" },
+  { title: "Journal d'activité", icon: Activity, path: "/dashboard/activity-logs" },
   { title: "Personnalisation", icon: Palette, path: "/dashboard/customization" },
 ];
 

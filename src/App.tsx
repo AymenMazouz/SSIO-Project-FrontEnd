@@ -20,6 +20,7 @@ import AlertsManagement from "./pages/dashboard/AlertsManagement";
 import Customization from "./pages/dashboard/Customization";
 import Profile from "./pages/dashboard/Profile";
 import Settings from "./pages/dashboard/Settings";
+import ActivityLogs from "./pages/dashboard/ActivityLogs";
 
 // Form pages
 import UserForm from "./pages/dashboard/users/UserForm";
@@ -83,6 +84,7 @@ const App = () => (
               <Route path="/dashboard/alerts/new" element={<AlertForm />} />
               <Route path="/dashboard/alerts/edit/:id" element={<AlertForm />} />
               <Route path="/dashboard/alerts/:id" element={<AlertDetail />} />
+              <Route path="/dashboard/activity-logs" element={<ActivityLogs />} />
               <Route path="/dashboard/customization" element={<Customization />} />
               <Route path="/dashboard/profile" element={<Profile />} />
               <Route path="/dashboard/settings" element={<Settings />} />
