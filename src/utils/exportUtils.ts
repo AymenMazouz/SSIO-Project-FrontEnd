@@ -48,9 +48,12 @@ export const exportToPDF = (
   data: any[],
   columns: ExportColumn[],
   filename: string,
-  title: string
+  title: string,
+  options?: { forceLandscape?: boolean }
 ) => {
-  const doc = new jsPDF();
+  const isWideTable = columns.length > 8;
+  const orientation = options?.forceLandscape ? 'landscape' : isWideTable ? 'landscape' : 'portrait';
+  const doc = new jsPDF({ orientation });
 
   // Add title
   doc.setFontSize(18);
@@ -81,8 +84,9 @@ export const exportToPDF = (
     body: body,
     startY: 35,
     styles: {
-      fontSize: 8,
+      fontSize: isWideTable ? 6 : 8,
       cellPadding: 2,
+      overflow: 'linebreak',
     },
     headStyles: {
       fillColor: [41, 128, 185],
@@ -93,6 +97,7 @@ export const exportToPDF = (
       fillColor: [245, 245, 245],
     },
     margin: { top: 35 },
+    tableWidth: 'auto',
   });
 
   // Save PDF

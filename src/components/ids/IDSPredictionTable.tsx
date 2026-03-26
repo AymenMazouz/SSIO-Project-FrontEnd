@@ -24,6 +24,15 @@ import { cn } from "@/lib/utils";
 import { Search, Filter, ChevronLeft, ChevronRight, Shield, ShieldAlert, Download, FileSpreadsheet, FileText } from "lucide-react";
 import { exportToExcel, exportToPDF } from "@/utils/exportUtils";
 import {
+  formatUnknownValue,
+  formatOptionalNumber,
+  getPredictionFeatureMap,
+  getPredictionNumber,
+  getPredictionProtocol,
+  toFeatureExportKey,
+  toFeatureExportLabel,
+} from "@/utils/idsPrediction";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -51,7 +60,10 @@ export function IDSPredictionTable({ predictions }: IDSPredictionTableProps) {
     // Search
     if (search.trim()) {
       const q = search.toLowerCase();
-      items = items.filter((p) => p.prediction.toLowerCase().includes(q));
+      items = items.filter((p) => {
+        const protocol = getPredictionProtocol(p).toLowerCase();
+        return p.prediction.toLowerCase().includes(q) || protocol.includes(q);
+      });
     }
 
     return items;
@@ -82,18 +94,70 @@ export function IDSPredictionTable({ predictions }: IDSPredictionTableProps) {
               <DropdownMenuContent align="end">
                 <DropdownMenuItem
                   onClick={() => {
-                    const exportCols = [
+                    const baseCols = [
                       { key: "timestamp", label: "Horodatage" },
                       { key: "prediction", label: "Type" },
                       { key: "is_attack", label: "Classification" },
                       { key: "confidence", label: "Confiance" },
+                      { key: "protocol", label: "Protocole" },
+                      { key: "flow_duration", label: "Durée flux (ms)" },
+                      { key: "rate", label: "Rate" },
+                      { key: "header_length", label: "Header Length" },
+                      { key: "tot_size", label: "Tot Size" },
+                      { key: "iat", label: "IAT" },
+                      { key: "syn_count", label: "SYN Count" },
                     ];
-                    const exportData = filtered.map((p) => ({
+
+                    const featureKeys = new Set<string>();
+                    filtered.forEach((p) => {
+                      const featureMap = getPredictionFeatureMap(p);
+                      Object.keys(featureMap).forEach((k) => featureKeys.add(k));
+                    });
+
+                    const dynamicFeatureCols = Array.from(featureKeys)
+                      .sort((a, b) => a.localeCompare(b))
+                      .map((featureKey) => ({
+                        key: toFeatureExportKey(featureKey),
+                        label: toFeatureExportLabel(featureKey),
+                        sourceKey: featureKey,
+                      }));
+
+                    const exportCols = [
+                      ...baseCols,
+                      ...dynamicFeatureCols.map(({ key, label }) => ({ key, label })),
+                    ];
+
+                    const exportData = filtered.map((p) => {
+                      const row: Record<string, string> = {
                       timestamp: new Date(p.timestamp).toLocaleString("fr-FR"),
                       prediction: p.prediction,
                       is_attack: p.is_attack ? "Attaque" : "Légitime",
                       confidence: `${(p.confidence * 100).toFixed(1)}%`,
-                    }));
+                      protocol: getPredictionProtocol(p),
+                      flow_duration: formatOptionalNumber(
+                        getPredictionNumber(p, ["flow_duration", "Duration"]),
+                        { decimals: 0 }
+                      ),
+                      rate: formatOptionalNumber(getPredictionNumber(p, ["Rate", "Srate", "Drate"]), { decimals: 1 }),
+                      header_length: formatOptionalNumber(getPredictionNumber(p, ["Header_Length", "Header Length"]), {
+                        decimals: 0,
+                      }),
+                      tot_size: formatOptionalNumber(getPredictionNumber(p, ["Tot size", "Tot_sum", "Tot sum"]), {
+                        decimals: 0,
+                      }),
+                      iat: formatOptionalNumber(getPredictionNumber(p, ["IAT"]), { decimals: 3 }),
+                      syn_count: formatOptionalNumber(getPredictionNumber(p, ["syn_count", "syn_flag_number"]), {
+                        decimals: 0,
+                      }),
+                      };
+
+                      const featureMap = getPredictionFeatureMap(p);
+                      dynamicFeatureCols.forEach(({ key, sourceKey }) => {
+                        row[key] = formatUnknownValue(featureMap[sourceKey]);
+                      });
+
+                      return row;
+                    });
                     exportToExcel(exportData, exportCols, "ids-evenements");
                   }}
                 >
@@ -107,14 +171,55 @@ export function IDSPredictionTable({ predictions }: IDSPredictionTableProps) {
                       { key: "prediction", label: "Type" },
                       { key: "is_attack", label: "Classification" },
                       { key: "confidence", label: "Confiance" },
+                      { key: "protocol", label: "Protocole" },
+                      { key: "flow_duration", label: "Durée flux (ms)" },
+                      { key: "rate", label: "Rate" },
+                      { key: "header_length", label: "Header Length" },
+                      { key: "tot_size", label: "Tot Size" },
+                      { key: "iat", label: "IAT" },
+                      { key: "syn_count", label: "SYN Count" },
+                      { key: "ack_count", label: "ACK Count" },
+                      { key: "fin_count", label: "FIN Count" },
+                      { key: "rst_count", label: "RST Count" },
+                      { key: "variance", label: "Variance" },
+                      { key: "weight", label: "Weight" },
                     ];
                     const exportData = filtered.map((p) => ({
                       timestamp: new Date(p.timestamp).toLocaleString("fr-FR"),
                       prediction: p.prediction,
                       is_attack: p.is_attack ? "Attaque" : "Légitime",
                       confidence: `${(p.confidence * 100).toFixed(1)}%`,
+                      protocol: getPredictionProtocol(p),
+                      flow_duration: formatOptionalNumber(
+                        getPredictionNumber(p, ["flow_duration", "Duration"]),
+                        { decimals: 0 }
+                      ),
+                      rate: formatOptionalNumber(getPredictionNumber(p, ["Rate", "Srate", "Drate"]), { decimals: 1 }),
+                      header_length: formatOptionalNumber(getPredictionNumber(p, ["Header_Length", "Header Length"]), {
+                        decimals: 0,
+                      }),
+                      tot_size: formatOptionalNumber(getPredictionNumber(p, ["Tot size", "Tot_sum", "Tot sum"]), {
+                        decimals: 0,
+                      }),
+                      iat: formatOptionalNumber(getPredictionNumber(p, ["IAT"]), { decimals: 3 }),
+                      syn_count: formatOptionalNumber(getPredictionNumber(p, ["syn_count", "syn_flag_number"]), {
+                        decimals: 0,
+                      }),
+                      ack_count: formatOptionalNumber(getPredictionNumber(p, ["ack_count", "ack_flag_number"]), {
+                        decimals: 0,
+                      }),
+                      fin_count: formatOptionalNumber(getPredictionNumber(p, ["fin_count", "fin_flag_number"]), {
+                        decimals: 0,
+                      }),
+                      rst_count: formatOptionalNumber(getPredictionNumber(p, ["rst_count", "rst_flag_number"]), {
+                        decimals: 0,
+                      }),
+                      variance: formatOptionalNumber(getPredictionNumber(p, ["Variance"]), { decimals: 4 }),
+                      weight: formatOptionalNumber(getPredictionNumber(p, ["Weight"]), { decimals: 2 }),
                     }));
-                    exportToPDF(exportData, exportCols, "ids-evenements", "Journal des événements IDS");
+                    exportToPDF(exportData, exportCols, "ids-evenements", "Journal des événements IDS", {
+                      forceLandscape: true,
+                    });
                   }}
                 >
                   <FileText className="mr-2 h-4 w-4" />
@@ -208,12 +313,33 @@ export function IDSPredictionTable({ predictions }: IDSPredictionTableProps) {
                 <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground text-right">
                   Confiance
                 </TableHead>
+                <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                  Protocole
+                </TableHead>
+                <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground text-right">
+                  Durée
+                </TableHead>
+                <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground text-right">
+                  Rate
+                </TableHead>
+                <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground text-right">
+                  Header
+                </TableHead>
+                <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground text-right">
+                  Tot Size
+                </TableHead>
+                <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground text-right">
+                  IAT
+                </TableHead>
+                <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground text-right">
+                  SYN
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {pageItems.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center py-8">
+                  <TableCell colSpan={12} className="text-center py-8">
                     <p className="text-sm text-muted-foreground">Aucun résultat</p>
                   </TableCell>
                 </TableRow>
@@ -275,6 +401,36 @@ export function IDSPredictionTable({ predictions }: IDSPredictionTableProps) {
                       >
                         {(pred.confidence * 100).toFixed(1)}%
                       </span>
+                    </TableCell>
+                    <TableCell className="py-2 text-muted-foreground">
+                      {getPredictionProtocol(pred)}
+                    </TableCell>
+                    <TableCell className="text-right py-2 text-muted-foreground">
+                      {formatOptionalNumber(getPredictionNumber(pred, ["flow_duration", "Duration"]), {
+                        decimals: 0,
+                        suffix: " ms",
+                      })}
+                    </TableCell>
+                    <TableCell className="text-right py-2 text-muted-foreground">
+                      {formatOptionalNumber(getPredictionNumber(pred, ["Rate", "Srate", "Drate"]), { decimals: 1 })}
+                    </TableCell>
+                    <TableCell className="text-right py-2 text-muted-foreground">
+                      {formatOptionalNumber(getPredictionNumber(pred, ["Header_Length", "Header Length"]), {
+                        decimals: 0,
+                      })}
+                    </TableCell>
+                    <TableCell className="text-right py-2 text-muted-foreground">
+                      {formatOptionalNumber(getPredictionNumber(pred, ["Tot size", "Tot_sum", "Tot sum"]), {
+                        decimals: 0,
+                      })}
+                    </TableCell>
+                    <TableCell className="text-right py-2 text-muted-foreground">
+                      {formatOptionalNumber(getPredictionNumber(pred, ["IAT"]), { decimals: 3 })}
+                    </TableCell>
+                    <TableCell className="text-right py-2 text-muted-foreground">
+                      {formatOptionalNumber(getPredictionNumber(pred, ["syn_count", "syn_flag_number"]), {
+                        decimals: 0,
+                      })}
                     </TableCell>
                   </TableRow>
                 ))

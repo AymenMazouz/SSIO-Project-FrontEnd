@@ -4,6 +4,11 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { IDSPrediction } from "@/api/services/idsService";
 import { cn } from "@/lib/utils";
 import { Shield, ShieldAlert, Clock } from "lucide-react";
+import {
+  formatOptionalNumber,
+  getPredictionNumber,
+  getPredictionProtocol,
+} from "@/utils/idsPrediction";
 
 interface IDSLiveFeedProps {
   predictions: IDSPrediction[];
@@ -54,6 +59,12 @@ export function IDSLiveFeed({ predictions, maxItems = 50 }: IDSLiveFeedProps) {
           ) : (
             <div className="divide-y divide-border">
               {items.map((pred, idx) => (
+                (() => {
+                  const protocol = getPredictionProtocol(pred);
+                  const flowDuration = getPredictionNumber(pred, ["flow_duration", "Duration"]);
+                  const rate = getPredictionNumber(pred, ["Rate", "Srate", "Drate"]);
+
+                  return (
                 <div
                   key={`${pred.timestamp}-${idx}`}
                   className={cn(
@@ -89,6 +100,12 @@ export function IDSLiveFeed({ predictions, maxItems = 50 }: IDSLiveFeedProps) {
                     {pred.prediction}
                   </Badge>
 
+                  <div className="hidden md:flex items-center gap-2 text-[10px] text-muted-foreground">
+                    <span>Proto: {protocol}</span>
+                    <span>Durée: {formatOptionalNumber(flowDuration, { decimals: 0, suffix: " ms" })}</span>
+                    <span>Rate: {formatOptionalNumber(rate, { decimals: 1 })}</span>
+                  </div>
+
                   {/* Confidence */}
                   <div className="ml-auto flex items-center gap-2">
                     <div className="w-16 h-1.5 rounded-full bg-muted overflow-hidden">
@@ -118,6 +135,8 @@ export function IDSLiveFeed({ predictions, maxItems = 50 }: IDSLiveFeedProps) {
                     </span>
                   </div>
                 </div>
+                  );
+                })()
               ))}
             </div>
           )}

@@ -75,9 +75,18 @@ export default function Overview() {
     const streamMap = new Map(streamPredictions.map((p) => [p.timestamp, p]));
     const historical = historicalData?.predictions ?? [];
     for (const h of historical) {
-      if (!streamMap.has(h.timestamp)) {
+      const existing = streamMap.get(h.timestamp);
+      if (!existing) {
         streamMap.set(h.timestamp, h);
+        continue;
       }
+
+      streamMap.set(h.timestamp, {
+        ...h,
+        ...existing,
+        flow: existing.flow ?? h.flow,
+        flow_features: existing.flow_features ?? h.flow_features,
+      });
     }
     return Array.from(streamMap.values()).sort(
       (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()

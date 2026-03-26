@@ -19,6 +19,11 @@ import { useAlertStore } from "@/stores/alertStore";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import JSZip from "jszip";
+import {
+  formatOptionalNumber,
+  getPredictionNumber,
+  getPredictionProtocol,
+} from "@/utils/idsPrediction";
 
 // ── Inactivity auto-logout ───────────────────────────────
 const INACTIVITY_KEY = "ssio-auto-logout";
@@ -203,12 +208,21 @@ export default function Settings() {
           { key: "prediction", label: "Prédiction" },
           { key: "is_attack", label: "Attaque" },
           { key: "confidence", label: "Confiance" },
+          { key: "protocol", label: "Protocole" },
+          { key: "flow_duration", label: "Durée flux (ms)" },
+          { key: "rate", label: "Rate" },
         ];
+
         const predData = (predsRes.predictions || []).map((p: any) => ({
           timestamp: new Date(p.timestamp).toLocaleString("fr-FR"),
           prediction: p.prediction,
           is_attack: p.is_attack ? "Oui" : "Non",
           confidence: `${(p.confidence * 100).toFixed(1)}%`,
+          protocol: getPredictionProtocol(p),
+          flow_duration: formatOptionalNumber(getPredictionNumber(p, ["flow_duration", "Duration"]), {
+            decimals: 0,
+          }),
+          rate: formatOptionalNumber(getPredictionNumber(p, ["Rate", "Srate", "Drate"]), { decimals: 1 }),
         }));
         const blob = generatePDFBlob(predData, predCols, "ids-evenements", "Journal des événements IDS");
         folder.file("ids-evenements.pdf", blob);

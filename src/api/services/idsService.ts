@@ -31,6 +31,8 @@ export interface IDSPrediction {
   is_attack: boolean;
   confidence: number;
   timestamp: string;
+  flow?: Record<string, unknown>;
+  flow_features?: Record<string, unknown>;
 }
 
 export interface IDSPredictionsResponse {
